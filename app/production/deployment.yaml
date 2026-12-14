@@ -97,6 +97,8 @@ spec:
           securityContext:
             runAsUser: 0
             privileged: true
+            appArmorProfile:
+              type: Unconfined
             capabilities:
               add:
                 - SYS_ADMIN
