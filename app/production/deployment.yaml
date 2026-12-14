@@ -27,6 +27,7 @@ spec:
                     operator: In
                     values:
                       - h89-1
+                      - h89-2
       containers:
         - name: jellyfin
           image: jellyfin/jellyfin:2026120716-arm64
@@ -73,7 +74,7 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /var/lib/jellyfin-config
+            path: /data/jellyfin-app/config
             type: DirectoryOrCreate
         - name: media-public
           hostPath:
