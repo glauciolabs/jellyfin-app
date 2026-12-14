@@ -31,6 +31,9 @@ spec:
         - name: jellyfin
           image: jellyfin/jellyfin:2026120716-arm64
           imagePullPolicy: IfNotPresent
+          securityContext:
+            appArmorProfile:
+              type: Unconfined
           env:
             - name: TZ
               value: America/Sao_Paulo
