@@ -28,6 +28,16 @@ spec:
                     values:
                       - h89-1
                       - h89-2
+      initContainers:
+        - name: rclone-config-init
+          image: busybox:latest
+          command: ["cp", "/in/rclone.conf", "/out/rclone.conf"]
+          volumeMounts:
+            - name: rclone-config
+              mountPath: /in
+              readOnly: true
+            - name: rclone-config-rw
+              mountPath: /out
       containers:
         - name: jellyfin
           image: linuxserver/jellyfin@sha256:82c8c6785fece0ce9470e5541f3d0b68afd104f1857c91c3f55c369843394658
@@ -61,13 +71,37 @@ spec:
               readOnly: true
         - name: rclone
           image: rclone/rclone:latest
-          command: ["/bin/sh", "-c"]
+          command: ["/bin/sh", "-ec"]
           args:
             - |
-              while true; do
-                rclone sync "gdrive:media" /media --config=/config/rclone/rclone.conf --transfers=2 --checkers=4 --buffer-size=16M
-                sleep 300
-              done
+              exec rclone mount "gdrive:media" /media \
+                --config=/config/rclone/rclone.conf \
+                --cache-dir=/cache \
+                --dir-cache-time=12h \
+                --poll-interval=1m \
+                --vfs-cache-mode=full \
+                --vfs-cache-max-size=10G \
+                --vfs-cache-max-age=24h \
+                --buffer-size=32M \
+                --vfs-read-chunk-size=32M \
+                --vfs-read-chunk-size-limit=256M \
+                --attr-timeout=30s \
+                --vfs-fast-fingerprint \
+                --no-modtime \
+                --no-checksum \
+                --read-only \
+                --allow-other \
+                --allow-non-empty \
+                --log-level=INFO
+          securityContext:
+            privileged: true
+            capabilities:
+              add:
+                - SYS_ADMIN
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "fusermount3 -uz /media || fusermount -uz /media || true"]
           resources:
             limits:
               cpu: 300m
@@ -78,9 +112,11 @@ spec:
           volumeMounts:
             - mountPath: /media
               name: media-public
+              mountPropagation: Bidirectional
+            - mountPath: /cache
+              name: rclone-cache
             - mountPath: /config/rclone
-              name: rclone-config
-              readOnly: true
+              name: rclone-config-rw
       dnsConfig:
         nameservers:
           - 1.1.1.1
@@ -95,8 +131,14 @@ spec:
             type: DirectoryOrCreate
         - name: media-public
           hostPath:
-            path: /data/jellyfin-app/media
+            path: /mnt/jellyfin-media
             type: DirectoryOrCreate
+        - name: rclone-cache
+          hostPath:
+            path: /data/jellyfin-app/rclone-cache
+            type: DirectoryOrCreate
+        - name: rclone-config-rw
+          emptyDir: {}
         - name: rclone-config
           secret:
             secretName: rclone-config
