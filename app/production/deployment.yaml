@@ -27,7 +27,6 @@ spec:
                     operator: In
                     values:
                       - h89-1
-                      - h89-2
       containers:
         - name: jellyfin
           image: linuxserver/jellyfin:version-12.4ubu2604@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760
@@ -75,7 +74,7 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /data/jellyfin-app/config
+            path: /var/lib/jellyfin-config
             type: DirectoryOrCreate
         - name: media-public
           hostPath:
