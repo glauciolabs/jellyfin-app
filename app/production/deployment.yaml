@@ -94,7 +94,9 @@ spec:
             path: /data/jellyfin-app/config
             type: DirectoryOrCreate
         - name: media-public
-          emptyDir: {}
+          hostPath:
+            path: /data/jellyfin-app/media
+            type: DirectoryOrCreate
         - name: rclone-config
           secret:
             secretName: rclone-config
